@@ -1,52 +1,69 @@
 # NO PAY AI
 
-An independent AI chat workspace designed to be free to access. The default engine runs a compact open model directly on the visitor's device using WebGPU — no account, API key, or paid inference server is required.
+A free-to-open AI chat workspace. The published GitHub Pages build runs a compact open model in the visitor's browser using Transformers.js with CPU/WASM. It does not require WebGPU or a GPU, but generation speed and answer quality depend heavily on the device.
 
-## Current build
-- Responsive chat interface and local chat sessions
-- Local Llama 3.2 1B inference through WebLLM / WebGPU
-- Model downloads once and is cached by the browser
-- No API key required for the default local chat
-- Optional Node.js server and OpenAI-compatible proxy remain available for future cloud-provider integrations
+## What is implemented
 
-## Use it
-Open the deployed GitHub Pages website in a recent Chrome or Edge browser with WebGPU enabled. On the first chat, NO PAY AI downloads the model (roughly around 1 GB; exact size depends on model files) and initializes it. Keep the tab open until loading finishes. Later sessions should reuse the browser cache.
+- Responsive chat interface for desktop and mobile
+- Instant handling for common greetings (without loading the model)
+- Local chat history saved in the browser (up to 30 conversations)
+- Recent-chat switching
+- Urdu, Roman Urdu and English prompt support (model capability is limited)
+- CPU/WASM text generation using TinyLlama 1.1B
+- Optional Node.js OpenAI-compatible API proxy for a separately hosted deployment
 
-If the model fails to load, update Chrome/Edge and graphics drivers, make sure browser hardware acceleration is enabled, and check that the device has enough free GPU memory and storage. WebGPU availability varies by device.
+## Live site
 
-## Deploy on GitHub Pages
-1. Open repository **Settings → Pages**.
-2. Set **Build and deployment → Source** to **GitHub Actions**.
-3. The workflow in `.github/workflows/deploy.yml` publishes the root website whenever `main` changes.
-4. Check the Actions tab for the deployment result. The published URL appears in the workflow deployment.
+https://syedbrothers95-afk.github.io/NO-PAY--AI/
 
-## Run the optional Node server
-Node.js 18+ is needed only if you want the optional cloud API proxy:
+## First use
+
+1. Open the site in an up-to-date Chrome or Edge browser.
+2. The first non-greeting message loads the Transformers.js runtime and model files from their CDN/model host.
+3. Keep the page open while downloads and initialization finish. Later visits may benefit from browser caching.
+4. CPU inference can be slow, especially on older computers or devices with limited RAM.
+
+If model loading fails, refresh the page, check your internet connection, try a current Chrome/Edge release, and ensure the device has sufficient memory and storage. This build does not require WebGPU.
+
+## Local Node.js server
+
+Node.js 18+ is required:
 ```bash
 npm install
 cp .env.example .env
 npm start
-``
-Set `OPENAI_BASE_URL`, `OPENAI_MODEL` and `OPENAI_API_KEY` privately on the server. Do not commit secrets.
+```
+
+The server exposes:
+- `GET /api/health`
+- `POST /api/chat` — OpenAI-compatible chat-completions proxy
+
+Configure these as private environment variables on the server:
+- `OPENAI_BASE_URL`
+- `OPENAI_MODEL`
+- `OPENAI_API_KEY`
+- Optional `ALLOWED_MODEL_HOSTS`
+
+Never put a provider API key in `index.html`, browser storage, or a public GitHub repository. GitHub Pages is static hosting and cannot run the Node server. A cloud-powered public version therefore needs a separately hosted backend and authorized provider credentials.
 
 ## Important limitations
-- The local model is much smaller than hosted frontier models; answer quality, speed and context length are limited by the model and user's hardware.
-- Local chat inference needs WebGPU and a first-time model download. Unsupported devices cannot run this local engine.
-- The website's static hosting and local inference can be free within GitHub Pages and device/network limits, but this does not provide unlimited hosted GPU capacity.
-- File analysis, vision/image generation, voice, web search, accounts and shared cloud chat are not implemented yet.
-- Conversations in this first build are held in the current page session; persistent history is a planned feature.
+
+This is an early prototype, not a frontier-model replacement. TinyLlama 1.1B is a small model; it can misunderstand complex requests, produce weak code, or hallucinate. Browser CPU inference is not guaranteed to be fast. There is no unlimited, reliable, anonymous hosted inference service included.
+
+Not implemented in this build: web search, file/document analysis, image understanding or generation, voice, user accounts, synchronized cloud history, and production-grade moderation/monitoring. These need additional services and engineering.
 
 ## Privacy
-In local mode, prompts are processed by the model in the user's browser rather than sent to an AI inference API. The browser must still download the app and model files from their hosting/CDN sources. Do not treat this early build as a security-audited product.
 
-## Roadmap
-1. Streaming chat and polished markdown/code rendering
-2. Persistent local chat history and export
-3. Document upload and local document retrieval
-4. Optional image understanding and generation integrations
-5. Voice input/output
-6. Search integration with source citations
-7. Accessible settings, device diagnostics and robust fallbacks
+In the default local mode, prompts are processed in the browser by the downloaded model; chat history is stored in that browser's local storage. The app downloads its JavaScript runtime and model files from external hosting/CDN services. Clearing browser site data can remove local chat history.
+
+The optional Node server forwards chat messages to the configured AI provider. The provider's own privacy and retention terms apply.
+
+## Deploy GitHub Pages
+
+1. In repository Settings → Pages, choose GitHub Actions as the source.
+2. The workflow in `.github/workflows/deploy.yml` deploys the root website when changes reach `main`.
+3. Check the Actions tab to confirm deployment.
 
 ## License
+
 MIT. See `LICENSE`.
