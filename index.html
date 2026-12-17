@@ -11,9 +11,12 @@
 <script type="module">
 const $=id=>document.getElementById(id);
 let sessions=[],current=null,busy=false,engine=null,enginePromise=null;
+const HISTORY_KEY="no-pay-ai-history-v1";
+function saveHistory(){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(sessions.slice(0,30)))}catch(e){console.warn("Chat history could not be saved",e)}}
 const MODEL="onnx-community/TinyLlama-1.1B-Chat-v1.0-ONNX";
-function fresh(){current={title:"New chat",messages:[]};sessions.unshift(current);draw();$("prompt").focus()}
+function fresh(){current={title:"New chat",messages:[]};sessions.unshift(current);sessions=sessions.slice(0,30);saveHistory();draw();$("prompt").focus()}
 function draw(){
+ saveHistory();
  $("welcome").style.display=current?.messages.length?"none":"block";$("messages").innerHTML="";
  (current?.messages||[]).forEach(m=>{const d=document.createElement("div");d.className="msg "+m.role;const a=document.createElement("div");a.className="tag";a.textContent=m.role==="user"?"You":"N";const c=document.createElement("div");c.textContent=m.content;d.append(a,c);$("messages").append(d)});
  $("history").innerHTML="";sessions.forEach(s=>{const b=document.createElement("button");b.textContent=s.title;b.onclick=()=>{current=s;draw()};$("history").append(b)});
@@ -54,5 +57,6 @@ $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.pr
 $("new").onclick=fresh;
 document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{$("prompt").value=b.dataset.p;$("prompt").focus()});
 $("settings").onclick=()=>{$("modal").style.display="grid"};$("close").onclick=()=>{$("modal").style.display="none"};
-fresh();
+try{const saved=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");if(Array.isArray(saved))sessions=saved.filter(x=>x&&Array.isArray(x.messages)).slice(0,30)}catch(e){sessions=[]}
+if(sessions.length){current=sessions[0];draw()}else fresh();
 </script></html>
