@@ -7,13 +7,13 @@
 <main class="main"><header class="top">✦ &nbsp; NO PAY AI <span style="float:right;color:#999;font-size:12px" id="status">Ready · CPU mode</span></header>
 <section class="body" id="body"><div class="welcome" id="welcome"><div style="font-size:35px">✳</div><h1>What can I help with?</h1><p>Ask anything. Think, create, learn and build.</p><div class="cards"><button data-p="Explain a difficult topic in simple words.">✧ Learn something<small>Break down a complex topic</small></button><button data-p="Help me write a professional email.">✎ Write anything<small>Emails, posts and ideas</small></button><button data-p="Help me debug this code:">⌘ Code with me<small>Build and fix software</small></button><button data-p="Give me a practical plan for starting a small business.">↗ Plan a project<small>Turn an idea into next steps</small></button></div></div><div class="messages" id="messages"></div></section>
 <div class="composer-wrap"><div class="composer"><textarea id="prompt" placeholder="Message NO PAY AI..."></textarea><div class="actions"><span>Enter to send · Shift + Enter for new line</span><button id="send">Send ↑</button></div></div></div><div class="foot">Runs on your device using CPU. First use downloads model files; keep this tab open.</div></main></body>
-<div class="modal" id="modal"><div class="box"><h2>Model settings</h2><p class="muted">This version uses CPU/WASM instead of WebGPU, so a compatible GPU is not required. The first run downloads a model and may take several minutes. CPU generation can be slow and requires sufficient RAM and storage.</p><p><b>Engine:</b> TinyLlama 1.1B · CPU / WASM</p><button id="close">Close</button></div></div>
+<div class="modal" id="modal"><div class="box"><h2>Model settings</h2><p class="muted">This version uses the Qwen2.5 instruction model on CPU/WASM, so a compatible GPU is not required. The first run downloads about 786 MB of quantized model weights and may take several minutes. CPU generation can be slow and requires sufficient RAM and storage.</p><p><b>Engine:</b> Qwen2.5 0.5B Instruct · CPU / WASM</p><button id="close">Close</button></div></div>
 <script type="module">
 const $=id=>document.getElementById(id);
 let sessions=[],current=null,busy=false,engine=null,enginePromise=null;
 const HISTORY_KEY="no-pay-ai-history-v1";
 function saveHistory(){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(sessions.slice(0,30)))}catch(e){console.warn("Chat history could not be saved",e)}}
-const MODEL="onnx-community/TinyLlama-1.1B-Chat-v1.0-ONNX";
+const MODEL="onnx-community/Qwen2.5-0.5B-Instruct";
 function fresh(){current={title:"New chat",messages:[]};sessions.unshift(current);sessions=sessions.slice(0,30);saveHistory();draw();$("prompt").focus()}
 function draw(){
  saveHistory();
@@ -26,7 +26,7 @@ function add(role,content){current.messages.push({role,content});if(current.mess
 async function getEngine(){
  if(engine)return engine;if(enginePromise)return enginePromise;
  $("status").textContent="Loading CPU model…";
- enginePromise=(async()=>{const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");env.allowLocalModels=false;const p=await pipeline("text-generation",MODEL,{device:"wasm",dtype:"q4",progress_callback:x=>{if(x.status==="progress")$("status").textContent="Downloading model "+Math.round(x.progress||0)+"%";else if(x.status)$("status").textContent="Preparing CPU model…"}});engine=p;$("status").textContent="CPU AI ready";return p})().catch(e=>{enginePromise=null;throw e});
+ enginePromise=(async()=>{const {pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");env.allowLocalModels=false;const p=await pipeline("text-generation",MODEL,{device:"wasm",dtype:"q4",progress_callback:x=>{if(x.status==="progress")$("status").textContent="Downloading model "+Math.round(x.progress||0)+"%";else if(x.status)$("status").textContent="Preparing CPU model…"}});engine=p;$("status").textContent="Qwen AI ready";return p})().catch(e=>{enginePromise=null;throw e});
  return enginePromise;
 }
 async function sendMessage(){
@@ -41,9 +41,10 @@ async function sendMessage(){
   }
   const ai=await getEngine();
   $("status").textContent="Generating on CPU…";
-  const recent=current.messages.slice(-9);
-  const formatted="<|system|>You are NO PAY AI, a helpful, honest assistant. Answer the user's exact request directly. If the user greets you, greet them briefly. Never invent people, companies, events, facts, or context. If you do not know, say so. Match the user's language. Keep simple answers short.</s>"+recent.map(m=>m.role==="user"?"<|user|>"+m.content+"</s>":"<|assistant|>"+m.content+"</s>").join("")+"<|assistant|>";
-  const out=await ai(formatted,{max_new_tokens:120,temperature:.35,do_sample:true,top_k:25,repetition_penalty:1.15,return_full_text:false});
+  const recent=current.messages.slice(-8);
+  const system="You are NO PAY AI, a helpful, honest and practical AI assistant. Understand and answer the exact user request. Reply in the same language and script the user uses: Urdu in Urdu script, Roman Urdu in Roman Urdu, and English in English. Give accurate, useful answers with clear steps when needed. For coding, provide complete working examples and explain important changes. Never invent facts, sources, capabilities, or actions. If uncertain, say so. Do not mention that you are TinyLlama or another model. Keep simple answers concise and detailed tasks thorough.";
+  const formatted="<|im_start|>system\\n"+system+"<|im_end|>\\n"+recent.map(m=>"<|im_start|>"+(m.role==="user"?"user":"assistant")+"\\n"+m.content+"<|im_end|>").join("\\n")+"\\n<|im_start|>assistant\\n";
+  const out=await ai(formatted,{max_new_tokens:180,temperature:.45,do_sample:true,top_k:40,repetition_penalty:1.12,return_full_text:false});
   let answer=out?.[0]?.generated_text?.trim()||"I could not create a reply. Please try again.";
   add("assistant",answer);$("status").textContent="CPU AI ready";
  }catch(err){
