@@ -43,10 +43,10 @@ async function sendMessage(){
   $("status").textContent="Generating on CPU…";
   const recent=current.messages.slice(-8);
   const system="You are NO PAY AI, a helpful, honest and practical AI assistant. Understand and answer the exact user request. Reply in the same language and script the user uses: Urdu in Urdu script, Roman Urdu in Roman Urdu, and English in English. Give accurate, useful answers with clear steps when needed. For coding, provide complete working examples and explain important changes. Never invent facts, sources, capabilities, or actions. If uncertain, say so. Do not mention that you are TinyLlama or another model. Keep simple answers concise and detailed tasks thorough.";
-  const formatted="<|im_start|>system\\n"+system+"<|im_end|>\\n"+recent.map(m=>"<|im_start|>"+(m.role==="user"?"user":"assistant")+"\\n"+m.content+"<|im_end|>").join("\\n")+"\\n<|im_start|>assistant\\n";
+  const formatted="<|im_start|>system\n"+system+"<|im_end|>\n"+recent.map(m=>"<|im_start|>"+(m.role==="user"?"user":"assistant")+"\n"+m.content+"<|im_end|>").join("\n")+"\n<|im_start|>assistant\n";
   const out=await ai(formatted,{max_new_tokens:180,temperature:.45,do_sample:true,top_k:40,repetition_penalty:1.12,return_full_text:false});
   let answer=out?.[0]?.generated_text?.trim()||"I could not create a reply. Please try again.";
-  add("assistant",answer);$("status").textContent="CPU AI ready";
+  add("assistant",answer);$("status").textContent="Qwen AI ready";
  }catch(err){
   console.error(err);const message=String(err?.message||err);
   add("assistant","Sorry, NO PAY AI could not start its local CPU model. Please refresh the page and try again. If the problem continues, this device may not have enough RAM or browser support. Technical detail: "+message.slice(0,220));
