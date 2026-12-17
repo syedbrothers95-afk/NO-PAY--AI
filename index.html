@@ -30,11 +30,17 @@ async function sendMessage(){
  const prompt=$("prompt").value.trim();if(!prompt||busy)return;
  if(!current)fresh();busy=true;$("send").disabled=true;$("prompt").disabled=true;add("user",prompt);$("prompt").value="";
  try{
+  // Handle simple greetings instantly; do not wake the slow local model.
+  const normalized=prompt.toLowerCase().replace(/[^a-z0-9\\s]/g,"").trim();
+  if(/^(hi|hello|hey|hy|salam|assalamualaikum|asalam o alaikum|good morning|good afternoon|good evening)( there)?$/.test(normalized)){
+   const greeting=/salam|assalam/.test(normalized)?"Wa Alaikum Assalam! 😊 Main NO PAY AI hoon. Aaj main aapki kis tarah madad kar sakta hoon?":"Hello! 😊 Main NO PAY AI hoon. How can I help you today?";
+   add("assistant",greeting);$("status").textContent="Ready";return;
+  }
   const ai=await getEngine();
   $("status").textContent="Generating on CPU…";
   const recent=current.messages.slice(-9);
-  const formatted="<|system|>You are NO PAY AI, a helpful assistant. Give clear, useful and accurate answers.</s>"+recent.map(m=>m.role==="user"?"<|user|>"+m.content+"</s>":"<|assistant|>"+m.content+"</s>").join("")+"<|assistant|>";
-  const out=await ai(formatted,{max_new_tokens:220,temperature:.7,do_sample:true,top_k:40,return_full_text:false});
+  const formatted="<|system|>You are NO PAY AI, a helpful, honest assistant. Answer the user's exact request directly. If the user greets you, greet them briefly. Never invent people, companies, events, facts, or context. If you do not know, say so. Match the user's language. Keep simple answers short.</s>"+recent.map(m=>m.role==="user"?"<|user|>"+m.content+"</s>":"<|assistant|>"+m.content+"</s>").join("")+"<|assistant|>";
+  const out=await ai(formatted,{max_new_tokens:120,temperature:.35,do_sample:true,top_k:25,repetition_penalty:1.15,return_full_text:false});
   let answer=out?.[0]?.generated_text?.trim()||"I could not create a reply. Please try again.";
   add("assistant",answer);$("status").textContent="CPU AI ready";
  }catch(err){
