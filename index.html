@@ -31,7 +31,7 @@ async function sendMessage(){
  if(!current)fresh();busy=true;$("send").disabled=true;$("prompt").disabled=true;add("user",prompt);$("prompt").value="";
  try{
   // Handle simple greetings instantly; do not wake the slow local model.
-  const normalized=prompt.toLowerCase().replace(/[^a-z0-9\\s]/g,"").trim();
+  const normalized=prompt.toLowerCase().replace(/[^a-z0-9\s]/g,"").trim();
   if(/^(hi|hello|hey|hy|salam|assalamualaikum|asalam o alaikum|good morning|good afternoon|good evening)( there)?$/.test(normalized)){
    const greeting=/salam|assalam/.test(normalized)?"Wa Alaikum Assalam! 😊 Main NO PAY AI hoon. Aaj main aapki kis tarah madad kar sakta hoon?":"Hello! 😊 Main NO PAY AI hoon. How can I help you today?";
    add("assistant",greeting);$("status").textContent="Ready";return;
