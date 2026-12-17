@@ -1,40 +1,52 @@
 # NO PAY AI
 
-An independent AI workspace built to make useful AI tools accessible without charging end users a subscription. This is an early foundation, not a copy of ChatGPT or its proprietary models.
+An independent AI chat workspace designed to be free to access. The default engine runs a compact open model directly on the visitor's device using WebGPU — no account, API key, or paid inference server is required.
 
 ## Current build
-- Responsive ChatGPT-style chat interface
-- Multiple local chat sessions (browser memory for this first build)
-- Configurable OpenAI-compatible model provider
-- Server-side API proxy with request validation
-- Environment-variable configuration and health endpoint
+- Responsive chat interface and local chat sessions
+- Local Llama 3.2 1B inference through WebLLM / WebGPU
+- Model downloads once and is cached by the browser
+- No API key required for the default local chat
+- Optional Node.js server and OpenAI-compatible proxy remain available for future cloud-provider integrations
 
-## Run locally
-Requirements: Node.js 18 or newer.
+## Use it
+Open the deployed GitHub Pages website in a recent Chrome or Edge browser with WebGPU enabled. On the first chat, NO PAY AI downloads the model (roughly around 1 GB; exact size depends on model files) and initializes it. Keep the tab open until loading finishes. Later sessions should reuse the browser cache.
 
+If the model fails to load, update Chrome/Edge and graphics drivers, make sure browser hardware acceleration is enabled, and check that the device has enough free GPU memory and storage. WebGPU availability varies by device.
+
+## Deploy on GitHub Pages
+1. Open repository **Settings → Pages**.
+2. Set **Build and deployment → Source** to **GitHub Actions**.
+3. The workflow in `.github/workflows/deploy.yml` publishes the root website whenever `main` changes.
+4. Check the Actions tab for the deployment result. The published URL appears in the workflow deployment.
+
+## Run the optional Node server
+Node.js 18+ is needed only if you want the optional cloud API proxy:
 ```bash
 npm install
 cp .env.example .env
-```
+npm start
+``
+Set `OPENAI_BASE_URL`, `OPENAI_MODEL` and `OPENAI_API_KEY` privately on the server. Do not commit secrets.
 
-Edit `.env` with your provider's OpenAI-compatible base URL, model name and API key, then run `npm start` and open http://localhost:3000.
+## Important limitations
+- The local model is much smaller than hosted frontier models; answer quality, speed and context length are limited by the model and user's hardware.
+- Local chat inference needs WebGPU and a first-time model download. Unsupported devices cannot run this local engine.
+- The website's static hosting and local inference can be free within GitHub Pages and device/network limits, but this does not provide unlimited hosted GPU capacity.
+- File analysis, vision/image generation, voice, web search, accounts and shared cloud chat are not implemented yet.
+- Conversations in this first build are held in the current page session; persistent history is a planned feature.
 
-The UI also has Model settings for personal testing. The key is stored in that browser's localStorage; do not use this on shared/public computers.
-
-## Deploy
-Deploy as a Node.js web service on a host supporting Node 18+. Set `OPENAI_BASE_URL`, `OPENAI_MODEL` and `OPENAI_API_KEY` as private environment variables. Do not commit secrets. For public deployment, restrict provider hosts and add user authentication and quotas.
-
-## Free-access reality
-The application can be offered without a subscription, but inference, hosting, storage, image generation and voice services may still have provider costs, limits or free-tier restrictions. Never promise unlimited free usage until capacity is funded.
+## Privacy
+In local mode, prompts are processed by the model in the user's browser rather than sent to an AI inference API. The browser must still download the app and model files from their hosting/CDN sources. Do not treat this early build as a security-audited product.
 
 ## Roadmap
-1. Streaming responses, markdown and code highlighting
-2. Accounts, persistent chat history and database
-3. File upload and PDF/document analysis
-4. Image understanding and generation
+1. Streaming chat and polished markdown/code rendering
+2. Persistent local chat history and export
+3. Document upload and local document retrieval
+4. Optional image understanding and generation integrations
 5. Voice input/output
-6. Web search and citations
-7. Admin dashboard, quotas, monitoring and deployment hardening
+6. Search integration with source citations
+7. Accessible settings, device diagnostics and robust fallbacks
 
 ## License
-MIT. See LICENSE.
+MIT. See `LICENSE`.
